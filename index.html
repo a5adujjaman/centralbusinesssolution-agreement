@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Letter of Authority — PDF Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: #e2e8f0;
+      color: #0f172a;
+    }
+
+    body {
+      display: flex;
+      flex-direction: row;
+      min-height: 100vh;
+    }
+
+    /* LEFT SIDEBAR / FORM PANEL */
+    .form-container {
+      width: 400px;
+      min-width: 320px;
+      background: #ffffff;
+      padding: 20px;
+      overflow-y: auto;
+      border-right: 2px solid #cbd5e1;
+      box-shadow: 2px 0 12px rgba(0, 0, 0, 0.08);
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .form-container h2 {
+      font-size: 18px;
+      margin-bottom: 12px;
+      color: #0f172a;
+      border-bottom: 2px solid #0284c7;
+      padding-bottom: 6px;
+    }
+
+    .form-container h3 {
+      font-size: 12.5px;
+      margin: 14px 0 8px;
+      color: #0284c7;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .form-group {
+      margin-bottom: 11px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: bold;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 9px 10px;
+      font-size: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #fff;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: #0284c7;
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background-color: #0284c7;
+      color: #fff;
+      padding: 12px;
+      font-size: 15px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: #0369a1;
+    }
+
+    .status-msg {
+      margin-top: 12px;
+      padding: 9px 10px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      display: none;
+    }
+
+    .status-msg.info {
+      display: block;
+      background: #e0f2fe;
+      color: #075985;
+      border: 1px solid #7dd3fc;
+    }
+
+    .status-msg.success {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+
+    .status-msg.error {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    /* RIGHT PREVIEW DISPLAY */
+    .preview-container {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background-color: #64748b;
+    }
+
+    .preview-wrapper {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #pdf-content {
+      width: 210mm;
+      background: transparent;
+    }
+
+    .pdf-page {
+      width: 210mm;
+      height: 297mm;
+      background: #ffffff;
+      padding: 15mm 20mm 12mm 20mm;
+      margin-bottom: 25px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-family: Arial, sans-serif;
+      color: #000;
+      overflow: hidden;
+    }
+
+    h1.doc-title {
+      font-size: 15pt;
+      font-weight: bold;
+      margin-bottom: 8pt;
+      line-height: 1.1;
+    }
+
+    .sub-heading {
+      font-size: 9.5pt;
+      font-weight: bold;
+      margin-bottom: 8pt;
+      line-height: 1.2;
+    }
+
+    .sub-heading hr {
+      border: none;
+      border-top: 1px solid #000;
+      margin-top: 2px;
+    }
+
+    .intro-text {
+      font-size: 8.5pt;
+      margin-bottom: 6pt;
+      line-height: 1.25;
+    }
+
+    ul.bullet-list {
+      padding-left: 16px;
+      margin-bottom: 8pt;
+    }
+
+    ul.bullet-list li {
+      font-size: 8pt;
+      line-height: 1.22;
+      margin-bottom: 4pt;
+      text-align: justify;
+    }
+
+    .note-text {
+      font-size: 8pt;
+      line-height: 1.2;
+      margin-bottom: 6pt;
+    }
+
+    .bold-notice {
+      font-size: 8pt;
+      font-weight: bold;
+      margin-bottom: 8pt;
+      line-height: 1.2;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 5px;
+      table-layout: fixed;
+    }
+
+    table.data-table td {
+      border: 1.2px solid #000;
+      padding: 5px 6px;
+      font-size: 8.5pt;
+      vertical-align: top;
+      word-wrap: break-word;
+    }
+
+    table.data-table tr td:first-child {
+      width: 38%;
+    }
+
+    table.data-table tr td:last-child {
+      width: 62%;
+    }
+
+    .table-section-title {
+      font-weight: bold;
+      font-size: 9pt;
+      margin-bottom: 4px;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 7.5pt;
+      line-height: 1.3;
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid #cbd5e1;
+    }
+
+    .footer .address {
+      margin-bottom: 2px;
+    }
+
+    .footer .contact {
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+
+    .footer .disclaimer {
+      font-size: 6.2pt;
+      color: #333;
+      line-height: 1.15;
+    }
+
+    .address-cell {
+      white-space: pre-line;
+      text-transform: uppercase;
+      min-height: 85px;
+      height: 85px;
+    }
+
+    .address-cell .postcode {
+      float: right;
+      margin-top: 15px;
+    }
+
+    .signature-space {
+      height: 90px;
+      display: flex;
+      align-items: center;
+    }
+
+    .valign-middle {
+      vertical-align: middle !important;
+    }
+
+    /* MOBILE RESPONSIVE LAYOUT */
+    @media screen and (max-width: 900px) {
+      body {
+        flex-direction: column;
+        overflow-x: hidden;
+      }
+
+      .form-container {
+        width: 100%;
+        min-width: 0;
+        padding: 16px;
+        border-right: none;
+        border-bottom: 2px solid #cbd5e1;
+        overflow-y: visible;
+      }
+
+      .preview-container {
+        width: 100%;
+        padding: 14px 8px 24px;
+        overflow-x: hidden;
+        align-items: center;
+      }
+
+      .preview-wrapper {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      /* 210mm ~= 794px -> scaled cleanly to fit mobile viewport without horizontal scroll */
+      #pdf-content {
+        transform: scale(0.41);
+        transform-origin: top center;
+        margin-bottom: -745px;
+      }
+    }
+
+    @media screen and (max-width: 480px) {
+      #pdf-content {
+        transform: scale(0.35);
+        margin-bottom: -835px;
+      }
+    }
+
+    @media screen and (max-width: 375px) {
+      #pdf-content {
+        transform: scale(0.31);
+        margin-bottom: -895px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LEFT PANEL: FORM -->
+  <div class="form-container">
+    <h2 id="panelTitle">Letter of Authority Generator</h2>
+
+    <form id="loaForm" onsubmit="event.preventDefault(); handleDownloadPDF();">
+      <h3>Page 1: Business Data</h3>
+      <div class="form-group">
+        <label for="in_busName">Business Name:</label>
+        <input type="text" id="in_busName" placeholder="Enter Business Name" oninput="updatePDF()" />
+      </div>
+      <div class="form-group">
+        <label for="in_busAddress">Full Business Address:</label>
+        <textarea id="in_busAddress" placeholder="Enter Full Address" oninput="updatePDF()"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="in_compReg">Company Registration Number:</label>
+        <input type="text" id="in_compReg" placeholder="Enter Reg Number" oninput="updatePDF()" />
+      </div>
+      <div class="form-group">
+        <label for="in_tel">Telephone Number:</label>
+        <input type="text" id="in_tel" placeholder="Enter Telephone" oninput="updatePDF()" />
+      </div>
+      <div class="form-group">
+        <label for="in_email">Business Email Address:</label>
+        <input type="email" id="in_email" placeholder="Enter Email" oninput="updatePDF()" />
+      </div>
+      <div class="form-group">
+        <label for="in_mpan">MPAN(s):</label>
+        <input type="text" id="in_mpan" placeholder="Enter MPAN" oninput="updatePDF()" />
+      </div>
+      <div class="form-group">
+        <label for="in_mprn">MPRN(s):</label>
+        <input type="text" id="in_mprn" placeholder="Enter MPRN" oninput="updatePDF()" />
+      </div>
+
+      <h3>Page 2: Authorised By</h3>
+      <div class="form-group">
+        <label for="in_authName">Name:</label>
+        <input type="text" id="in_authName" placeholder="Enter Name" oninput="updatePDF()" />
+      </div>
+      <div class="form-group">
+        <label for="in_authPos">Position:</label>
+        <input type="text" id="in_authPos" placeholder="Enter Position" oninput="updatePDF()" />
+      </div>
+      <div class="form-group">
+        <label for="in_authDate">Date:</label>
+        <input type="text" id="in_authDate" placeholder="DD/MM/YYYY" oninput="updatePDF()" />
+      </div>
+
+      <button type="submit" id="btnDownload" class="btn-primary">
+        Download PDF
+      </button>
+    </form>
+
+    <div id="statusBox" class="status-msg"></div>
+  </div>
+
+  <!-- RIGHT PREVIEW DISPLAY -->
+  <div class="preview-container">
+    <div class="preview-wrapper">
+      <div id="pdf-content">
+
+        <!-- PAGE 1 -->
+        <div class="pdf-page" id="page1">
+          <div>
+            <h1 class="doc-title">Letter Of Authority</h1>
+            <div class="sub-heading">
+              CENTRAL BUSINESS SOLUTIONS LTD
+              <hr />
+            </div>
+            <div class="intro-text">
+              (the "Authorised Introducer") is hereby authorised to act on my behalf, in relation to my business utilities (which include energy, water and telecoms):
+            </div>
+
+            <ul class="bullet-list">
+              <li>Request and receive current and historical account information including consumption history (including energy half hourly data where applicable), supply numbers, pricing details, contract end dates, (to help set up your contract and manage it effectively, the Authorised Introducer will also carry out additional checks on your energy meter information and usage using the national database, the Electricity Enquiry Service and ElectraLink)</li>
+              <li>Issue a termination notice(s) about existing supply contracts/opt out from future automatic contract renewals on my behalf including contractual issues, disputes, or complaints.</li>
+              <li>To be able to contact my supplier to resolve any objections or rejections regarding my transfer.</li>
+              <li>Request and negotiate prices on my behalf, contract renewal prices and terms and conditions of the supply from business utility suppliers, distributors, meter operators and data collection agencies.</li>
+              <li>Request billing information e.g. copy of bills, debt information, payment terms – including authorise any adjustments, refunds or billing.</li>
+              <li>Authorise the completion and submission of VAT declarations.</li>
+              <li>Authorise the completion of checks using credit reference and fraud prevention agencies to see which options you might be eligible for. These checks may be recorded on your credit file.</li>
+              <li>This agreement <b>DOES NOT</b> entitle CENTRAL BUSINESS SOLUTIONS LTD to agree or sign a contract on the customers behalf without prior agreement.</li>
+              <li>CENTRAL BUSINESS SOLUTIONS LTD is not acting as an agent on behalf of you or your business; the Authorised Introducer provides you with the prices you have requested from a panel of suppliers for you to decide what is best for your business. If you have any questions, please contact them.</li>
+              <li>The Authorised Introducer undertakes that it shall use the Customer data solely for the purposes of delivering the services specified in this document and may share that data with relevant third parties in order to do so.</li>
+              <li>By agreeing to use the Authorised Introducer's service, you are agreeing for the Authorised Introducer to be paid via suppliers, the cost of which is included in the payments you make to the suppliers.</li>
+            </ul>
+
+            <div class="note-text">
+              If you change your mind or want more information, please contact CENTRAL BUSINESS SOLUTIONS LTD directly.
+            </div>
+
+            <div class="bold-notice">
+              This letter of authority (LOA) supersedes any previous LOA and applies to all sites/meters under the business name below, for 12 months or the length of any contracts agreed (whichever is greater).
+            </div>
+
+            <table class="data-table">
+              <tr>
+                <td>Business Name:</td>
+                <td id="out_busName" style="height: 20px;"></td>
+              </tr>
+              <tr>
+                <td>Full Business Address:</td>
+                <td id="out_busAddress" class="address-cell"></td>
+              </tr>
+              <tr>
+                <td>Company Registration Number:</td>
+                <td id="out_compReg" style="height: 20px;"></td>
+              </tr>
+              <tr>
+                <td>Telephone Number:</td>
+                <td id="out_tel" style="height: 20px;"></td>
+              </tr>
+              <tr>
+                <td>Business Email Address:</td>
+                <td id="out_email" style="height: 20px;"></td>
+              </tr>
+              <tr>
+                <td>MPAN(s):</td>
+                <td id="out_mpan" style="height: 20px;"></td>
+              </tr>
+              <tr>
+                <td>MPRN(s):</td>
+                <td id="out_mprn" style="height: 25px;"></td>
+              </tr>
+            </table>
+          </div>
+
+          <div class="footer">
+            <div class="contact">CENTRAL BUSINESS SOLUTIONS LTD | Tel: 07429458356</div>
+            <div class="address">Unit 31, Wholesale Fruit Market, Bessemer Rd, Cardiff CF11 8BA, United Kingdom</div>
+            <div class="disclaimer">
+              CENTRAL BUSINESS SOLUTIONS LTD — Registered in England & Wales (Company Registration Number: 13072019)
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE 2 -->
+        <div class="pdf-page" id="page2">
+          <div>
+            <div style="border-top: 1px solid #000; margin-bottom: 25px;"></div>
+
+            <div class="table-section-title">Authorised By:</div>
+            <table class="data-table">
+              <tr>
+                <td>Name:</td>
+                <td id="out_authName" style="height: 20px;"></td>
+              </tr>
+              <tr>
+                <td>Position:</td>
+                <td id="out_authPos" style="height: 20px;"></td>
+              </tr>
+              <tr>
+                <td class="valign-middle">Signed:</td>
+                <td>
+                  <div class="signature-space" id="out_signature"></div>
+                </td>
+              </tr>
+              <tr>
+                <td>Date:</td>
+                <td id="out_authDate" style="height: 20px;"></td>
+              </tr>
+            </table>
+
+            <br /><br />
+
+            <div class="table-section-title">Broker/TPI information:</div>
+            <table class="data-table">
+              <tr>
+                <td>Business Name:</td>
+                <td>CENTRAL BUSINESS SOLUTIONS LTD</td>
+              </tr>
+              <tr>
+                <td>Full business address:</td>
+                <td class="address-cell">
+                  UNIT 31, WHOLESALE FRUIT MARKET<br />
+                  BESSEMER RD<br />
+                  CARDIFF, UNITED KINGDOM
+                  <span class="postcode">CF11 8BA</span>
+                </td>
+              </tr>
+              <tr>
+                <td>Company registration number:</td>
+                <td>13072019</td>
+              </tr>
+              <tr>
+                <td>Telephone Number:</td>
+                <td>07429458356</td>
+              </tr>
+            </table>
+          </div>
+
+          <div class="footer">
+            <div class="contact">CENTRAL BUSINESS SOLUTIONS LTD | Tel: 07429458356</div>
+            <div class="address">Unit 31, Wholesale Fruit Market, Bessemer Rd, Cardiff CF11 8BA, United Kingdom</div>
+            <div class="disclaimer">
+              CENTRAL BUSINESS SOLUTIONS LTD — Registered in England & Wales (Company Registration Number: 13072019)
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getFormData() {
+      return {
+        busName: document.getElementById("in_busName").value.trim(),
+        busAddress: document.getElementById("in_busAddress").value.trim(),
+        compReg: document.getElementById("in_compReg").value.trim(),
+        tel: document.getElementById("in_tel").value.trim(),
+        email: document.getElementById("in_email").value.trim(),
+        mpan: document.getElementById("in_mpan").value.trim(),
+        mprn: document.getElementById("in_mprn").value.trim(),
+        authName: document.getElementById("in_authName").value.trim(),
+        authPos: document.getElementById("in_authPos").value.trim(),
+        authDate: document.getElementById("in_authDate").value.trim()
+      };
+    }
+
+    function applyDataToPreview(data) {
+      document.getElementById("out_busName").innerText = data.busName || "";
+      document.getElementById("out_busAddress").innerHTML = (data.busAddress || "").replace(/\n/g, "<br>");
+      document.getElementById("out_compReg").innerText = data.compReg || "";
+      document.getElementById("out_tel").innerText = data.tel || "";
+      document.getElementById("out_email").innerText = data.email || "";
+      document.getElementById("out_mpan").innerText = data.mpan || "";
+      document.getElementById("out_mprn").innerText = data.mprn || "";
+
+      document.getElementById("out_authName").innerText = data.authName || "";
+      document.getElementById("out_authPos").innerText = data.authPos || "";
+      document.getElementById("out_authDate").innerText = data.authDate || "";
+    }
+
+    function updatePDF() {
+      applyDataToPreview(getFormData());
+    }
+
+    function showStatus(type, msg) {
+      const box = document.getElementById("statusBox");
+      box.className = "status-msg " + type;
+      box.innerHTML = msg;
+    }
+
+    async function downloadPdf(fileName) {
+      showStatus("info", "Generating PDF...");
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF("p", "mm", "a4");
+
+      const page1 = document.getElementById("page1");
+      const page2 = document.getElementById("page2");
+
+      const printContainer = document.createElement("div");
+      printContainer.style.position = "absolute";
+      printContainer.style.left = "-9999px";
+      printContainer.style.top = "0";
+      printContainer.style.width = "210mm";
+
+      const clone1 = page1.cloneNode(true);
+      const clone2 = page2.cloneNode(true);
+
+      clone1.style.width = "210mm";
+      clone1.style.height = "297mm";
+      clone1.style.transform = "none";
+
+      clone2.style.width = "210mm";
+      clone2.style.height = "297mm";
+      clone2.style.transform = "none";
+
+      printContainer.appendChild(clone1);
+      printContainer.appendChild(clone2);
+      document.body.appendChild(printContainer);
+
+      const canvas1 = await html2canvas(clone1, {
+        scale: 2,
+        useCORS: true,
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: 1200
+      });
+      pdf.addImage(canvas1.toDataURL("image/jpeg", 0.98), "JPEG", 0, 0, 210, 297);
+
+      pdf.addPage();
+      const canvas2 = await html2canvas(clone2, {
+        scale: 2,
+        useCORS: true,
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: 1200
+      });
+      pdf.addImage(canvas2.toDataURL("image/jpeg", 0.98), "JPEG", 0, 0, 210, 297);
+
+      document.body.removeChild(printContainer);
+      pdf.save(fileName);
+      showStatus("success", `Downloaded <b>${fileName}</b>.`);
+    }
+
+    async function handleDownloadPDF() {
+      const btn = document.getElementById("btnDownload");
+      btn.disabled = true;
+      btn.innerText = "Generating PDF...";
+
+      try {
+        const busName = document.getElementById("in_busName").value.trim();
+        const fileName = busName
+          ? `${busName.replace(/[^a-zA-Z0-9_-]/g, "_")}_Letter_of_Authority.pdf`
+          : "Letter_of_Authority.pdf";
+        await downloadPdf(fileName);
+      } catch (err) {
+        showStatus("error", "Download failed: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Download PDF";
+      }
+    }
+  </script>
+</body>
+</html>
